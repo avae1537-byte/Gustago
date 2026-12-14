@@ -1,0 +1,81 @@
+name: Build signed GUSTAGO Play Store bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android-app/**"
+      - ".github/workflows/build-play-store-aab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-aab:
+    name: Build signed Android App Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Android app source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
+
+      - name: Install Android API 36 tools
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+
+      - name: Check signing configuration and prepare upload key
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.GUSTAGO_UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.GUSTAGO_UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.GUSTAGO_UPLOAD_KEY_ALIAS }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ] || [ -z "$UPLOAD_STORE_PASSWORD" ] || [ -z "$UPLOAD_KEY_ALIAS" ]; then
+            echo "::error::Add the GUSTAGO upload-key values as GitHub Actions secrets before building."
+            exit 1
+          fi
+          key_path="$RUNNER_TEMP/gustago-upload.p12"
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$key_path"
+          chmod 600 "$key_path"
+          test -s "$key_path"
+          echo "GUSTAGO_UPLOAD_KEYSTORE_PATH=$key_path" >> "$GITHUB_ENV"
+
+      - name: Build signed Play Store AAB
+        env:
+          GUSTAGO_UPLOAD_STORE_PASSWORD: ${{ secrets.GUSTAGO_UPLOAD_STORE_PASSWORD }}
+          GUSTAGO_UPLOAD_KEY_ALIAS: ${{ secrets.GUSTAGO_UPLOAD_KEY_ALIAS }}
+        run: gradle -p android-app bundleRelease --no-daemon
+
+      - name: Give AAB a clear download name
+        run: cp android-app/app/build/outputs/bundle/release/app-release.aab GUSTAGO-Play-Store.aab
+
+      - name: Upload downloadable workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GUSTAGO-Play-Store-AAB-${{ github.run_number }}
+          path: GUSTAGO-Play-Store.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish Play Store AAB download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: play-v${{ github.run_number }}
+          name: GUSTAGO Play Store AAB v${{ github.run_number }}
+          files: GUSTAGO-Play-Store.aab
+          fail_on_unmatched_files: true
