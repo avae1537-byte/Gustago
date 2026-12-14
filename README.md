@@ -1,20 +1,20 @@
 # GUSTAGO Android APK
 
-This repository contains the Android wrapper and automated APK build for GUSTAGO.
+This repository contains the Android wrapper and automated release builds for GUSTAGO.
 The app opens the live marketplace at <https://gustago.app> in a secure Android WebView.
 
-## Download
+## Android APK for testing
 
-Open the repository's **Releases** page and download the latest `GUSTAGO-Android.apk`.
-The build also appears as a downloadable artifact on the corresponding GitHub Actions run.
+Run the **Build and publish GUSTAGO Android APK** workflow manually to create a debug-signed APK for direct Android installation.
 
-## Build
+## Google Play release
 
-Pushes to `main` build a debug-signed APK and publish it as a GitHub Release.
-To build locally, use Android SDK Platform 35, JDK 17, and Gradle 8.11.1:
+The **Build signed GUSTAGO Play Store bundle** workflow creates a signed Android App Bundle (AAB) for Google Play. It requires these private GitHub Actions secrets:
 
-```sh
-gradle -p android-app assembleDebug
-```
+- `GUSTAGO_UPLOAD_KEYSTORE_BASE64`
+- `GUSTAGO_UPLOAD_STORE_PASSWORD`
+- `GUSTAGO_UPLOAD_KEY_ALIAS`
 
-This APK is for direct Android installation and testing. It is not a Google Play release.
+The package name is `app.gustago.marketplace`. Keep it unchanged after creating the Play Console listing.
+
+The Android release targets API 36. The APK is for testing; use the signed AAB for Google Play submission.
