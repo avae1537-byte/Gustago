@@ -16,5 +16,6 @@ The **Build signed GUSTAGO Play Store bundle** workflow creates a signed Android
 - `GUSTAGO_UPLOAD_KEY_ALIAS`
 
 The package name is `app.gustago.marketplace`. Keep it unchanged after creating the Play Console listing.
+Keep the same upload-key secrets for every future release; replacing the upload key may require a reset in Play Console.
 
 The Android release targets API 36. The APK is for testing; use the signed AAB for Google Play submission.
