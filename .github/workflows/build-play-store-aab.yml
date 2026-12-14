@@ -55,12 +55,16 @@ jobs:
           test -s "$key_path"
           echo "GUSTAGO_UPLOAD_KEYSTORE_PATH=$key_path" >> "$GITHUB_ENV"
 
+      - name: Set unique release version
+        run: |
+          version_code=$((GITHUB_RUN_NUMBER + 2))
+          echo "GUSTAGO_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
+          echo "GUSTAGO_VERSION_NAME=1.0.$version_code" >> "$GITHUB_ENV"
+
       - name: Build signed Play Store AAB
         env:
           GUSTAGO_UPLOAD_STORE_PASSWORD: ${{ secrets.GUSTAGO_UPLOAD_STORE_PASSWORD }}
           GUSTAGO_UPLOAD_KEY_ALIAS: ${{ secrets.GUSTAGO_UPLOAD_KEY_ALIAS }}
-          GUSTAGO_VERSION_CODE: ${{ github.run_number + 2 }}
-          GUSTAGO_VERSION_NAME: "1.0.${{ github.run_number + 2 }}"
         run: gradle -p android-app bundleRelease --no-daemon
 
       - name: Give AAB a clear download name
